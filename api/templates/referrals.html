@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Parrainage{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8" x-data="referrals()">
+    <h1 class="text-3xl font-bold text-gray-900 mb-6">Votre Espace Parrainage</h1>
+
+    <div x-show="loading" class="text-center">
+        <p>Chargement des données de parrainage...</p>
+    </div>
+
+    <div x-show="error" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6" role="alert">
+        <p class="font-bold">Erreur</p>
+        <p x-text="error"></p>
+    </div>
+
+    <div x-show="!loading && !error" x-transition>
+        <!-- Referral Code Section -->
+        <div class="bg-white shadow sm:rounded-lg mb-8">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Votre Code de Parrainage</h3>
+                <div class="mt-2 max-w-xl text-sm text-gray-500">
+                    <p>Partagez ce code avec vos amis. Lorsqu'ils s'inscrivent, vous recevrez des bonus sur leurs investissements.</p>
+                </div>
+                <div class="mt-5 sm:flex sm:items-center">
+                    <div class="w-full sm:max-w-xs">
+                        <label for="referral-code" class="sr-only">Code de parrainage</label>
+                        <input type="text" id="referral-code" readonly :value="data.referral_code" class="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md bg-gray-100">
+                    </div>
+                    <button @click="copyToClipboard(data.referral_code, 'code')"
+                            class="mt-3 w-full inline-flex items-center justify-center px-4 py-2 border border-transparent shadow-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        <span x-text="copyButtonText"></span>
+                    </button>
+                    <button @click="copyToClipboard(data.referral_link, 'link')" class="mt-3 w-full inline-flex items-center justify-center px-4 py-2 border border-transparent shadow-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        <span x-text="linkCopyButtonText"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div>
+            <h3 class="text-lg leading-6 font-medium text-gray-900">Vos Statistiques</h3>
+            <dl class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <!-- Heroicon name: outline/scale -->
+                                <svg class="h-6 w-6 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v.01" />
+                                </svg>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dt class="text-sm font-medium text-gray-500 truncate">Bonus Total de Parrainage</dt>
+                                <dd class="flex items-baseline">
+                                    <span class="text-2xl font-semibold text-gray-900" x-text="formatCurrency(data.total_referral_bonus)"></span>
+                                </dd>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <svg class="h-6 w-6 text-gray-400" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dt class="text-sm font-medium text-gray-500 truncate">Filleuls (Niveau 1)</dt>
+                                <dd class="flex items-baseline">
+                                    <span class="text-2xl font-semibold text-gray-900" x-text="data.level_1_referrals"></span>
+                                </dd>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <svg class="h-6 w-6 text-gray-400" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dt class="text-sm font-medium text-gray-500 truncate">Filleuls (Niveau 2)</dt>
+                                <dd class="flex items-baseline">
+                                    <span class="text-2xl font-semibold text-gray-900" x-text="data.level_2_referrals"></span>
+                                </dd>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <svg class="h-6 w-6 text-gray-400" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dt class="text-sm font-medium text-gray-500 truncate">Filleuls (Niveau 3)</dt>
+                                <dd class="flex items-baseline">
+                                    <span class="text-2xl font-semibold text-gray-900" x-text="data.level_3_referrals"></span>
+                                </dd>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </dl>
+        </div>
+    </div>
+</div>
+
+<script>
+    function referrals() {
+        return {
+            loading: true,
+            error: null,
+            copyButtonText: 'Copier le code',
+            linkCopyButtonText: 'Copier le lien', // Nouveau bouton
+            data: {
+                referral_code: '',
+                referral_link: '',
+                total_referral_bonus: 0,
+                level_1_referrals: 0,
+                level_2_referrals: 0,
+                level_3_referrals: 0
+            },
+
+            init() {
+                this.fetchReferralData();
+            },
+            async fetchReferralData() {
+                this.loading = true;
+                this.error = null;
+                try {
+                    const response = await fetch('/api/user/referrals', {
+                        headers: {
+                            'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.message || `Une erreur est survenue (${response.status})`);
+                    }
+
+                    const responseData = await response.json();
+                    console.log('Referral data from API:', JSON.stringify(responseData));
+                    this.data = responseData;
+                } catch (e) {
+                    console.error('Error fetching referral data:', e);
+                    this.error = e.message;
+                } finally {
+                    this.loading = false;
+                }
+            },
+            copyToClipboard(text, buttonType) {
+                navigator.clipboard.writeText(text).then(() => {
+                    if (buttonType === 'code') {
+                        this.copyButtonText = 'Copié !';
+                        setTimeout(() => { this.copyButtonText = 'Copier le code'; }, 2000);
+                    } else {
+                        this.linkCopyButtonText = 'Copié !';
+                        setTimeout(() => { this.linkCopyButtonText = 'Copier le lien'; }, 2000);
+                    }
+                });
+            },
+            formatCurrency(value) {
+                return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF' }).format(value || 0);
+            }
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Historique des Dépôts{% endblock %}
+
+{% block page_title %}Historique des Dépôts{% endblock %}
+
+{% block content %}
+<div x-data="depositHistory()" x-init="fetchDeposits()">
+    <!-- Loading Spinner and Error Message -->
+    <template x-if="loading"><div class="flex justify-center p-8"><i class="fas fa-spinner fa-spin fa-3x"></i></div></template>
+    <template x-if="error"><div class="bg-red-100 text-red-700 p-4 rounded" x-text="errorMessage"></div></template>
+
+    <!-- Deposits Table -->
+    <template x-if="!loading && !error">
+        <div class="bg-white shadow-md rounded-lg overflow-x-auto">
+            <table class="min-w-full leading-normal">
+                <thead>
+                    <tr>
+                        <th class="px-5 py-3 border-b-2 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase">Détails de la Transaction</th>
+                        <th class="px-5 py-3 border-b-2 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase hidden md:table-cell">Montant</th>
+                        <th class="px-5 py-3 border-b-2 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase hidden md:table-cell">Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="deposit in deposits" :key="deposit.id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-5 py-5 border-b bg-white text-sm">
+                                <p class="text-gray-900 whitespace-no-wrap" x-text="`Utilisateur: ${deposit.user.phone_number}`"></p>
+                                <p class="text-gray-600 whitespace-no-wrap text-xs" x-text="`ID: ${deposit.id}`"></p>
+                                <p class="text-gray-600 whitespace-no-wrap text-xs" x-text="`Date: ${new Date(deposit.created_at).toLocaleString('fr-FR')}`"></p>
+                                <p class="text-gray-600 whitespace-no-wrap text-xs" x-show="deposit.payment_method" x-text="`Méthode: ${deposit.payment_method}`"></p>
+                                <div class="md:hidden mt-2">
+                                    <p class="text-gray-900 whitespace-no-wrap font-bold" x-text="formatCurrency(deposit.amount)"></p>
+                                    <span class="px-2 py-1 font-semibold leading-tight rounded-full text-xs"
+                                          :class="{
+                                              'bg-green-200 text-green-900': deposit.status === 'completed',
+                                              'bg-yellow-200 text-yellow-900': deposit.status !== 'completed'
+                                          }"
+                                          x-text="deposit.status">
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-5 py-5 border-b bg-white text-sm hidden md:table-cell" x-text="formatCurrency(deposit.amount)"></td>
+                            <td class="px-5 py-5 border-b bg-white text-sm hidden md:table-cell">
+                                <span class="px-2 py-1 font-semibold leading-tight rounded-full"
+                                      :class="{
+                                          'bg-green-200 text-green-900': deposit.status === 'completed',
+                                          'bg-yellow-200 text-yellow-900': deposit.status !== 'completed'
+                                      }"
+                                      x-text="deposit.status">
+                                </span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+    <!-- Pagination -->
+    <div x-show="!loading && totalPages > 1" class="px-5 py-5 bg-white border-t flex flex-col xs:flex-row items-center xs:justify-between">
+        <div class="flex items-center">
+            <button @click="fetchDeposits(currentPage - 1)" :disabled="currentPage === 1" class="text-sm bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-l disabled:opacity-50">Préc</button>
+            <span class="text-sm text-gray-700 px-4" x-text="`Page ${currentPage} sur ${totalPages}`"></span>
+            <button @click="fetchDeposits(currentPage + 1)" :disabled="currentPage === totalPages" class="text-sm bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-r disabled:opacity-50">Suiv</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function depositHistory() {
+    return {
+        loading: true,
+        error: false,
+        errorMessage: '',
+        deposits: [],
+        currentPage: 1,
+        totalPages: 1,
+        fetchDeposits(page = 1) {
+            this.loading = true;
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+            fetch(`/api/v1/admin/deposits?page=${page}&per_page=10`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+                .then(res => {
+                    if (res.status === 401) {
+                        window.location.href = '/login';
+                        throw new Error('Non autorisé');
+                    }
+                    if (!res.ok) throw new Error("Échec de la récupération de l'historique des dépôts.");
+                    return res.json();
+                })
+                .then(data => {
+                    this.deposits = data.deposits;
+                    this.currentPage = data.current_page;
+                    this.totalPages = data.pages;
+                })
+                .catch(err => {
+                    this.error = true;
+                    this.errorMessage = err.message;
+                })
+                .finally(() => this.loading = false);
+        },
+        formatCurrency(amount) {
+            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF' }).format(amount || 0);
+        }
+    }
+}
+</script>
+{% endblock %}

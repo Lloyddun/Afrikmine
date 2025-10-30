@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block page_title %}Dépôt & Retrait{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8" x-data="transactions()" x-init="init()">
+    
+    <!-- Alpine.js component for handling transactions -->
+    <div class="bg-white p-6">
+
+        <!-- Tabs -->
+        <div class="mb-6 border-b border-gray-200">
+            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                <a href="#" @click.prevent="activeTab = 'deposit'"
+                   :class="{'border-indigo-500 text-indigo-600': activeTab === 'deposit', 'border-transparent text-gray-500': activeTab !== 'deposit'}"
+                   class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Déposer
+                </a>
+                <a href="#" @click.prevent="activeTab = 'withdraw'"
+                   :class="{'border-indigo-500 text-indigo-600': activeTab === 'withdraw', 'border-transparent text-gray-500': activeTab !== 'withdraw'}"
+                   class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Retirer
+                </a>
+            </nav>
+        </div>
+
+        <!-- Notification Area -->
+        <div x-show="notification.visible" x-transition
+             :class="{ 'bg-green-100 text-green-700': notification.type === 'success', 'bg-red-100 text-red-700': notification.type === 'error' }"
+             class="px-4 py-3 mb-4" role="alert">
+            <span class="block sm:inline" x-text="notification.message"></span>
+            <span @click="notification.visible = false" class="absolute top-0 bottom-0 right-0 px-4 py-3">
+                <svg class="fill-current h-6 w-6" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>Close</title><path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z"/></svg>
+            </span>
+        </div>
+
+        <!-- Deposit Form -->
+        <div x-show="activeTab === 'deposit'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100">
+            <h2 class="text-xl font-semibold mb-4">Faire un dépôt</h2>
+            <div class="p-4 mb-4 bg-blue-50 text-sm text-blue-700">
+                <h3 class="font-bold">Informations sur les dépôts</h3>
+                <ul class="list-disc list-inside mt-2 space-y-1">
+                    <li><strong>Montant minimum de dépôt</strong> : 2500 FCFA</li>
+                    <li><strong>Heures de dépôt</strong> : De 8h00 à 22h00</li>
+                    <li><strong>Délai de traitement</strong> : 5 à 10 minutes après confirmation</li>
+                </ul>
+            </div>
+            <form @submit.prevent="handleDeposit">
+                <div class="space-y-4">
+                    <div>
+                        <label for="deposit-amount" class="block text-sm font-medium text-gray-700">Montant (FCFA)</label>
+                        <div class="mt-1">
+                            <input type="number" id="deposit-amount" x-model="deposit.amount" required
+                                   class="appearance-none block w-full px-3 py-2 border border-gray-300 placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                   placeholder="Entrez le montant à déposer">
+                        </div>
+                         <p class="mt-2 text-sm text-gray-500">Minimum de dépôt : 2500 FCFA.</p>
+                    </div>
+                    <div>
+                        <button type="submit" :disabled="loading"
+                                class="w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium text-white bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50">
+                            <span x-show="!loading">Procéder au paiement</span>
+                            <span x-show="loading" class="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white"></span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Withdrawal Form -->
+        <div x-show="activeTab === 'withdraw'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100">
+            <h2 class="text-xl font-semibold mb-4">Faire un retrait</h2>
+             <div class="p-4 mb-4 bg-yellow-50 text-sm text-yellow-700">
+                <h3 class="font-bold">Informations sur les retraits</h3>
+                <ul class="list-disc list-inside mt-2 space-y-1">
+                    <li><strong>Montant minimum de retrait</strong> : 1 500 F CFA</li>
+                    <li><strong>Frais de retrait</strong> : 15% du montant demandé</li>
+                    <li><strong>Heures de retrait</strong> : De 10h00 à 17h00</li>
+                    <li><strong>Condition</strong> : Un achat d'un plan est requis avant le retrait</li>
+                    <li><strong>Délai de traitement</strong> : Entre 1h et 48h maximum</li>
+                </ul>
+            </div>
+            <form @submit.prevent="handleWithdraw">
+                <div class="space-y-4">
+                    <div>
+                        <label for="withdraw-amount" class="block text-sm font-medium text-gray-700">Montant (FCFA)</label>
+                        <input type="number" id="withdraw-amount" x-model="withdraw.amount" required
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                    </div>
+                    <div>
+                        <label for="withdraw-phone" class="block text-sm font-medium text-gray-700">Numéro de téléphone</label>
+                        <input type="tel" id="withdraw-phone" x-model="withdraw.phone_number" required
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                               placeholder="Ex: 90123456">
+                    </div>
+                    <div>
+                        <label for="country" class="block text-sm font-medium text-gray-700">Pays</label>
+                        <select id="country" x-model="withdraw.country_code" @change="updateWithdrawalMethods"
+                                class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            <option value="">Sélectionnez un pays</option>
+                            <template x-for="country in countries" :key="country.code">
+                                <option :value="country.code" x-text="country.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="withdraw-mode" class="block text-sm font-medium text-gray-700">Méthode de retrait</label>
+                        <select id="withdraw-mode" x-model="withdraw.withdraw_mode" :disabled="!withdraw.country_code"
+                                class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm disabled:bg-gray-100">
+                            <option value="">Sélectionnez d'abord un pays</option>
+                            <template x-for="method in availableMethods" :key="method.value">
+                                <option :value="method.value" x-text="method.label"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div class="mt-4">
+                        <button type="submit" :disabled="loading"
+                                class="w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium text-white bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50">
+                            <span x-show="!loading">Demander le retrait</span>
+                            <span x-show="loading" class="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white"></span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function transactions() {
+        return {
+            activeTab: 'deposit',
+            loading: false,
+            notification: { visible: false, message: '', type: 'success' },
+            deposit: { amount: '' },
+            withdraw: { amount: '', phone_number: '', country_code: '', withdraw_mode: '' },
+            countries: [
+                { name: "Côte d'Ivoire", code: 'ci', methods: [{ value: 'orange-money-ci', label: 'Orange Money CI' }, { value: 'mtn-ci', label: 'MTN CI' }, { value: 'moov-ci', label: 'Moov CI' }, { value: 'wave-ci', label: 'Wave CI' }]},
+                { name: 'Sénégal', code: 'sn', methods: [{ value: 'orange-money-senegal', label: 'Orange Money Senegal' }, { value: 'free-money-senegal', label: 'Free Money Senegal' }]},
+                { name: 'Burkina Faso', code: 'bf', methods: [{ value: 'orange-money-burkina', label: 'Orange Money Burkina' }, { value: 'moov-burkina-faso', label: 'Moov Burkina Faso' }]},
+                { name: 'Bénin', code: 'bj', methods: [{ value: 'mtn-benin', label: 'MTN Benin' }, { value: 'moov-benin', label: 'Moov Benin' }]},
+                { name: 'Togo', code: 'tg', methods: [{ value: 't-money-togo', label: 'T-Money Togo' }, { value: 'moov-togo', label: 'Moov Togo' }]},
+                { name: 'Mali', code: 'ml', methods: [{ value: 'orange-money-mali', label: 'Orange Money Mali' }]},
+                { name: 'Cameroun', code: 'cm', methods: [{ value: 'orange-money-cm', label: 'Orange Money CM' }, { value: 'mtn-cm', label: 'MTN CM' }]}
+            ],
+            availableMethods: [],
+            
+            init() {
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('action') === 'withdraw') this.activeTab = 'withdraw';
+            },
+            
+            updateWithdrawalMethods() {
+                this.withdraw.withdraw_mode = '';
+                if (!this.withdraw.country_code) {
+                    this.availableMethods = [];
+                    return;
+                }
+                const selectedCountry = this.countries.find(c => c.code === this.withdraw.country_code);
+                this.availableMethods = selectedCountry ? selectedCountry.methods : [];
+            },
+
+            showNotification(message, type = 'success') {
+                this.notification.message = message;
+                this.notification.type = type;
+                this.notification.visible = true;
+                setTimeout(() => { this.notification.visible = false; }, 5000);
+            },
+
+            async handleDeposit() {
+                this.loading = true;
+                this.notification.visible = false;
+                try {
+                    const response = await fetch('/api/payments/deposit', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + localStorage.getItem('access_token')
+                        },
+                        body: JSON.stringify({ amount: this.deposit.amount })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.msg || 'Une erreur est survenue.');
+                    
+                    if (data.type === 'manual' && data.redirect_url) {
+                        this.showNotification('Veuillez suivre les instructions de paiement.', 'success');
+                        window.location.href = data.redirect_url;
+                    } else if (data.type === 'automatic' && data.payment_url) {
+                        this.showNotification('Vous allez être redirigé vers la page de paiement.', 'success');
+                        window.location.href = data.payment_url;
+                    } else {
+                        throw new Error('Réponse inattendue du serveur.');
+                    }
+                } catch (error) {
+                    this.showNotification(error.message, 'error');
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            async handleWithdraw() {
+                this.loading = true;
+                this.notification.visible = false;
+                try {
+                    const response = await fetch('/api/payments/withdraw', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + localStorage.getItem('access_token')
+                        },
+                        body: JSON.stringify(this.withdraw)
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.msg || 'Erreur lors de la demande de retrait.');
+                    
+                    this.showNotification('Votre demande de retrait a été soumise avec succès.', 'success');
+                    this.withdraw = { amount: '', phone_number: '', country_code: '', withdraw_mode: '' };
+                    this.availableMethods = [];
+                } catch (error) {
+                    this.showNotification(error.message, 'error');
+                } finally {
+                    this.loading = false;
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+/* afrikmine - Black and White Theme */
+
+/* Body background - white */
+body {
+  background-color: #ffffff; /* white */
+  min-height: 100vh;
+  position: relative;
+  font-family: 'Inter', sans-serif;
+  color: #000000; /* black for general text */
+}
+
+/* Accent gradient - black */
+.nebula-gradient {
+  background: #000000; /* black */
+}
+
+/* Card styling */
+.cosmic-card, .metric-card-cosmic {
+  background: #f2f2f2; /* light gray */
+  border: 1px solid #cccccc; /* gray border */
+  transition: all 0.2s ease-in-out;
+}
+
+.cosmic-card:hover, .metric-card-cosmic:hover {
+  background: #e6e6e6; /* Hover state */
+}
+
+/* Button styling */
+.cosmic-btn {
+  background: #000000; /* black */
+  border: none;
+  color: #ffffff; /* White text */
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+}
+
+.cosmic-btn:hover {
+  background: #333333; /* Darker gray on hover */
+}
+
+/* Input styling */
+.cosmic-input {
+  background: #ffffff; /* white */
+  border: 1px solid #cccccc;
+  color: #000000; /* black text */
+  transition: all 0.2s ease-in-out;
+}
+
+.cosmic-input:focus {
+  border-color: #000000;
+  background: #ffffff;
+}
+
+.cosmic-input::placeholder {
+  color: #999999; /* Muted placeholder color */
+}
+
+/* Text colors */
+.text-cosmic {
+  color: #000000; /* Primary accent - black */
+}
+
+.text-space {
+  color: #333333; /* Secondary accent - dark gray */
+}
+
+.text-nebula {
+  color: #666666; /* medium gray text for contrast */
+}
+
+/* Modal styling */
+.cosmic-modal {
+  background: #ffffff;
+  border: 1px solid #cccccc;
+}
+
+/* Loading spinner */
+.cosmic-spinner {
+  border-top: 2px solid rgba(0, 0, 0, 0.3);
+  border-right: 2px solid rgba(0, 0, 0, 0.3);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.3);
+  border-left: 2px solid #000000;
+}
+
+/* Sidebar styling */
+.cosmic-sidebar {
+  background: #ffffff; /* Match body background */
+  border-right: 1px solid #cccccc;
+  color: #000000;
+}
+
+/* Navigation link styling */
+.nav-link-cosmic {
+  transition: all 0.2s ease-in-out;
+  color: #333333; /* Muted link color */
+}
+
+.nav-link-cosmic:hover {
+  background: rgba(0, 0, 0, 0.1); /* Light gray background on hover */
+  border-left: 4px solid #000000;
+  color: #000000;
+}
+
+.nav-link-cosmic.active {
+  background: rgba(0, 0, 0, 0.15);
+  border-left: 4px solid #000000;
+  color: #000000;
+}
+
+/* Bottom navigation */
+.bottom-nav-cosmic {
+  background: #f2f2f2; /* light gray background */
+  border-top: 1px solid #cccccc;
+}

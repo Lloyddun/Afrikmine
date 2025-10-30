@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Historique - NEBS{% endblock %}
+{% block page_title %}Mon Historique{% endblock %}
+
+{% block content %}
+<div x-data="historyData()" x-init="fetchData()" x-cloak>
+    <!-- Loading Spinner -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-blue-500"></div>
+        </div>
+    </template>
+
+    <!-- Error Message -->
+    <template x-if="error">
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Erreur!</strong>
+            <span class="block sm:inline" x-text="error"></span>
+        </div>
+    </template>
+    
+    <div x-show="!loading && !error" class="bg-white p-4 sm:p-6 rounded-lg shadow-lg">
+        <!-- Tabs -->
+        <div class="mb-6 border-b border-gray-200">
+            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                <a href="#" @click.prevent="activeTab = 'transactions'"
+                   :class="{'border-blue-500 text-blue-600': activeTab === 'transactions', 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300': activeTab !== 'transactions'}"
+                   class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Transactions
+                </a>
+                <a href="#" @click.prevent="activeTab = 'referrals'"
+                   :class="{'border-blue-500 text-blue-600': activeTab === 'referrals', 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300': activeTab !== 'referrals'}"
+                   class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Mes Filleuls
+                </a>
+            </nav>
+        </div>
+
+        <!-- Transactions History -->
+        <div x-show="activeTab === 'transactions'" x-transition>
+            <!-- Le code pour les transactions reste le même -->
+            <h2 class="text-xl font-semibold mb-4">Historique des Transactions</h2>
+            <div class="space-y-4">
+                 <template x-if="transactions.length === 0">
+                    <p class="text-center text-gray-500 py-4">Aucune transaction trouvée.</p>
+                </template>
+                <template x-for="t in transactions" :key="t.id">
+                    <div class="bg-gray-50 p-4 rounded-lg border">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="font-bold text-gray-800" x-text="translateType(t.type)"></p>
+                                <p class="text-xs text-gray-500" x-text="formatDate(t.created_at)"></p>
+                            </div>
+                            <p class="text-lg font-bold" :class="['DEPOSIT', 'BONUS', 'GAIN'].includes(t.type) ? 'text-green-600' : 'text-red-600'" x-text="formatCurrency(t.amount)"></p>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full"
+                                  :class="{
+                                      'bg-green-100 text-green-800': t.status === 'COMPLETED',
+                                      'bg-yellow-100 text-yellow-800': t.status === 'PENDING',
+                                      'bg-red-100 text-red-800': ['FAILED', 'REJECTED', 'CANCELLED'].includes(t.status)
+                                  }"
+                                  x-text="translateStatus(t.status, t.type)">
+                            </span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Referrals History & Stats -->
+        <div x-show="activeTab === 'referrals'" x-transition>
+            <!-- New Stats Section -->
+            <div class="bg-white shadow sm:rounded-lg mb-8">
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Left Column: Totals -->
+                        <div class="flex flex-col items-center justify-center p-6 bg-gray-50 rounded-lg">
+                            <dt class="text-sm font-medium text-gray-500">Taille de l'Équipe</dt>
+                            <dd class="text-4xl font-bold text-gray-900" x-text="totalTeamSize()"></dd>
+
+                            <dt class="mt-4 text-sm font-medium text-gray-500">Commission Totale</dt>
+                            <dd class="text-2xl font-bold text-green-600" x-text="formatCurrency(referrals.total_referral_bonus)"></dd>
+                        </div>
+
+                        <!-- Right Column: Levels -->
+                        <div class="space-y-4">
+                            <!-- Level 1 -->
+                            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                <div>
+                                    <p class="text-lg font-semibold text-gray-900">Niveau 1</p>
+                                    <p class="text-xl font-bold text-indigo-600">25%</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-medium text-gray-500">Taille de l'Équipe</p>
+                                    <p class="text-2xl font-bold text-gray-900" x-text="referrals.level_1_referrals"></p>
+                                </div>
+                            </div>
+                            <!-- Level 2 -->
+                            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                <div>
+                                    <p class="text-lg font-semibold text-gray-900">Niveau 2</p>
+                                    <p class="text-xl font-bold text-indigo-600">3%</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-medium text-gray-500">Taille de l'Équipe</p>
+                                    <p class="text-2xl font-bold text-gray-900" x-text="referrals.level_2_referrals"></p>
+                                </div>
+                            </div>
+                            <!-- Level 3 -->
+                            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                <div>
+                                    <p class="text-lg font-semibold text-gray-900">Niveau 3</p>
+                                    <p class="text-xl font-bold text-indigo-600">2%</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-medium text-gray-500">Taille de l'Équipe</p>
+                                    <p class="text-2xl font-bold text-gray-900" x-text="referrals.level_3_referrals"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Lists -->
+            <div class="space-y-6">
+                <!-- Level 1 List -->
+                <div>
+                    <h2 class="text-xl font-semibold mb-2">Mes Filleuls Directs (Niveau 1)</h2>
+                    <template x-if="!referrals.level1 || referrals.level1.length === 0">
+                        <p class="text-center text-gray-500 py-3">Vous n'avez pas de filleuls de niveau 1.</p>
+                    </template>
+                    <div class="space-y-3">
+                        <template x-for="r in referrals.level1" :key="r.phone_number">
+                            <div class="bg-gray-50 p-3 rounded-lg border flex justify-between items-center">
+                                <p class="text-sm font-medium text-gray-800" x-text="r.phone_number"></p>
+                                <p class="text-xs text-gray-500" x-text="new Date(r.join_date).toLocaleDateString('fr-FR')"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <!-- Other levels follow -->
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function historyData() {
+        return {
+            loading: true,
+            error: null,
+            activeTab: 'transactions',
+            transactions: [],
+            referrals: {
+                total_referral_bonus: 0,
+                level_1_referrals: 0,
+                level_2_referrals: 0,
+                level_3_referrals: 0,
+                level1: [],
+                level2: [],
+                level3: []
+            },
+
+            init() {
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('tab') === 'referrals') {
+                    this.activeTab = 'referrals';
+                }
+                this.fetchData();
+            },
+
+            async fetchData() {
+                // ... (le reste de la fonction fetchData reste identique)
+                const token = localStorage.getItem('access_token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                try {
+                    // On utilise Promise.all pour lancer les deux requêtes en parallèle
+                    const [transRes, refRes] = await Promise.all([
+                        fetch('/api/user/transactions/history', { headers: { 'Authorization': `Bearer ${token}` } }),
+                        fetch('/api/user/referrals/full-list', { headers: { 'Authorization': `Bearer ${token}` } }) // APPEL A LA NOUVELLE API
+                    ]);
+
+                    if (transRes.status === 401 || refRes.status === 401) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    if (!transRes.ok || !refRes.ok) throw new Error('Erreur lors de la récupération de l\'historique.');
+                    
+                    this.transactions = await transRes.json();
+                    this.referrals = await refRes.json();
+
+                } catch (e) {
+                    this.error = e.message;
+                } finally {
+                    this.loading = false;
+                }
+            },
+            formatCurrency(value) {
+                return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', minimumFractionDigits: 0 }).format(value || 0);
+            },
+            totalTeamSize() {
+                return (this.referrals.level_1_referrals || 0) +
+                       (this.referrals.level_2_referrals || 0) +
+                       (this.referrals.level_3_referrals || 0);
+            },
+            formatDate(isoString) {
+                return new Date(isoString).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+            },
+            translateStatus(status, type = null) {
+                const translations = { PENDING: 'En attente', COMPLETED: 'Complété', FAILED: 'Échoué', CANCELLED: 'Annulé', REJECTED: 'Rejeté' };
+                if (type === 'WITHDRAWAL' && status === 'COMPLETED') return 'Retrait complète';
+                return translations[status] || status;
+            },
+            translateType(type) {
+                const translations = { DEPOSIT: 'Dépôt', WITHDRAWAL: 'Retrait', BONUS: 'Bonus', INVESTMENT: 'Investissement', GAIN: 'Gain' };
+                return translations[type] || type;
+            }
+        }
+    }
+</script>
+{% endblock %}

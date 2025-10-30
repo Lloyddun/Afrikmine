@@ -1,0 +1,142 @@
+<!-- Instructions -->
+<div class="space-y-8 text-gray-700">
+    <div>
+        <h2 class="font-semibold text-xl text-gray-800 mb-4">1. Choisissez votre pays et envoyez le montant</h2>
+        
+        <!-- Country Selector -->
+        <div class="mb-4">
+            <label for="country-select" class="sr-only">Choisissez votre pays</label>
+            <select id="country-select" x-model="selectedCountry" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                <option value="tg">🇹🇬 Togo</option>
+                <option value="bj">🇧🇯 Bénin</option>
+                <option value="ci">🇨🇮 Côte d'Ivoire</option>
+                <option value="bf">🇧🇫 Burkina Faso</option>
+                <option value="cm">🇨🇲 Cameroun</option>
+            </select>
+        </div>
+
+        <!-- Payment Details -->
+        <div class="p-4 bg-white">
+            <div x-show="selectedCountry === 'tg'" x-transition>
+                <p><strong>🇹🇬 Togo :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>Tmoney:</strong> 93672313 (yas)</li>
+                    <li><strong>Moov money (Flooz):</strong> 99087872</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'bj'" x-transition>
+                <p><strong>🇧🇯 Bénin :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>MTN BÉNIN:</strong> 0191238599</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'ci'" x-transition>
+                <p><strong>🇨🇮 Côte d'Ivoire :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>WAVE:</strong> 0503901040</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'bf'" x-transition>
+                <p><strong>🇧🇫 Burkina Faso :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>Orange Money:</strong> 07724523</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'cm'" x-transition>
+                <p><strong>🇨🇲 Cameroun :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>MTN:</strong> Composez *126*14*683748330*montant#</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="font-semibold text-xl text-gray-800">2. Prenez une capture d'écran</h2>
+        <p class="mt-2">Après avoir effectué le transfert, prenez une capture d'écran claire de la transaction comme preuve de paiement.</p>
+    </div>
+
+    <div>
+        <h2 class="font-semibold text-xl text-gray-800">3. Envoyez la preuve</h2>
+        <p class="mt-2">Cliquez sur le bouton ci-dessous pour envoyer la capture d'écran via WhatsApp à notre service client. N'oubliez pas d'inclure :</p>
+        <ul class="list-disc list-inside ml-4 mt-2">
+            <li>Votre nom d'utilisateur (numéro de téléphone)</li>
+            <li>Le montant envoyé</li>
+            <li>L'heure du dépôt</li>
+        </ul>
+        <div class="mt-6">
+            <a href="https://wa.me/qr/MLYXDIM45SO3B1" target="_blank" class="inline-block w-full text-center py-3 px-6 bg-green-500 text-white font-semibold sm:w-auto">
+                Envoyer la preuve sur WhatsApp
+            </a>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="font-semibold text-xl text-gray-800">4. Attendez la confirmation</h2>
+        <p class="mt-2">Votre solde sera crédité après vérification de votre paiement, généralement dans un délai de 30 minutes à 2 heures.</p>
+    </div>
+    
+</div>
+
+        <!-- Payment Details -->
+        <div class="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+            <div x-show="selectedCountry === 'tg'" x-transition>
+                <p><strong>🇹🇬 Togo :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>Tmoney:</strong> 93672313 (yas)</li>
+                    <li><strong>Moov money (Flooz):</strong> 99087872</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'bj'" x-transition>
+                <p><strong>🇧🇯 Bénin :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>MTN BÉNIN:</strong> 0191238599</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'ci'" x-transition>
+                <p><strong>🇨🇮 Côte d’Ivoire :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>WAVE:</strong> 0503901040</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'bf'" x-transition>
+                <p><strong>🇧🇫 Burkina Faso :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>Orange Money:</strong> 07724523</li>
+                </ul>
+            </div>
+            <div x-show="selectedCountry === 'cm'" x-transition>
+                <p><strong>🇨🇲 Cameroun :</strong></p>
+                <ul class="list-disc list-inside ml-4 mt-2">
+                    <li><strong>MTN:</strong> Composez *126*14*683748330*montant#</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="font-semibold text-xl text-gray-800">2. Prenez une capture d’écran</h2>
+        <p class="mt-2">Après avoir effectué le transfert, prenez une capture d’écran claire de la transaction comme preuve de paiement.</p>
+    </div>
+
+    <div>
+        <h2 class="font-semibold text-xl text-gray-800">3. Envoyez la preuve</h2>
+        <p class="mt-2">Cliquez sur le bouton ci-dessous pour envoyer la capture d'écran via WhatsApp à notre service client. N'oubliez pas d'inclure :</p>
+        <ul class="list-disc list-inside ml-4 mt-2">
+            <li>Votre nom d’utilisateur (numéro de téléphone)</li>
+            <li>Le montant envoyé</li>
+            <li>L'heure du dépôt</li>
+        </ul>
+        <div class="mt-6">
+            <a href="https://wa.me/qr/MLYXDIM45SO3B1" target="_blank" class="inline-block w-full text-center py-3 px-6 bg-green-500 text-white font-semibold rounded-lg shadow-md hover:bg-green-600 sm:w-auto">
+                Envoyer la preuve sur WhatsApp
+            </a>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="font-semibold text-xl text-gray-800">4. Attendez la confirmation</h2>
+        <p class="mt-2">Votre solde sera crédité après vérification de votre paiement, généralement dans un délai de 30 minutes à 2 heures.</p>
+    </div>
+    
+</div>

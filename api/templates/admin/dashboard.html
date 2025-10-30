@@ -1,0 +1,213 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Tableau de Bord Admin{% endblock %}
+
+{% block page_title %}Tableau de Bord{% endblock %}
+
+{% block content %}
+<div x-data="adminDashboard()" x-init="fetchStats(); fetchSystemInfo();">
+    <!-- Loading Spinner -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center p-8">
+            <i class="fas fa-spinner fa-spin fa-3x text-gray-500"></i>
+        </div>
+    </template>
+
+    <!-- Error Message -->
+    <template x-if="error">
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Erreur !</strong>
+            <span class="block sm:inline" x-text="errorMessage"></span>
+        </div>
+    </template>
+
+    <!-- Stats Grid -->
+    <template x-if="!loading && !error">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Total Users -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-blue-500 p-3 rounded-full">
+                        <i class="fas fa-users fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Utilisateurs Totals</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="stats.total_users"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Deposits -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-green-500 p-3 rounded-full">
+                        <i class="fas fa-arrow-down fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Dépôts Totals</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="formatCurrency(stats.total_deposits)"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Withdrawals -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-red-500 p-3 rounded-full">
+                        <i class="fas fa-arrow-up fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Retraits Totals</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="formatCurrency(stats.total_withdrawals)"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NOUVEAU : Carte pour l'adresse IP du serveur -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-gray-700 p-3 rounded-full">
+                        <i class="fas fa-server fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Adresse IP du Serveur</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="serverIp"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total User Balance -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-yellow-500 p-3 rounded-full">
+                        <i class="fas fa-wallet fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Solde Total des Utilisateurs</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="formatCurrency(stats.total_user_balance)"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Users Today -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-indigo-500 p-3 rounded-full">
+                        <i class="fas fa-user-plus fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Nouveaux Utilisateurs (Aujourd'hui)</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="stats.new_users_today"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Withdrawals Count -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-purple-500 p-3 rounded-full">
+                        <i class="fas fa-pause-circle fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Retraits en Attente (Nombre)</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="stats.pending_withdrawals_count"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Withdrawals Total -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <div class="flex items-center">
+                    <div class="bg-orange-500 p-3 rounded-full">
+                        <i class="fas fa-money-bill-wave fa-2x text-white"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-gray-600">Retraits en Attente (Total)</p>
+                        <p class="text-2xl font-bold text-gray-900" x-text="formatCurrency(stats.pending_withdrawals_total)"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>
+
+<script>
+    function adminDashboard() {
+        return {
+            loading: true,
+            error: false,
+            errorMessage: '',
+            // NOUVEAU : Variable pour stocker l'IP
+            serverIp: 'Chargement...',
+            stats: {
+                total_users: 0,
+                total_deposits: 0,
+                total_withdrawals: 0,
+                total_user_balance: 0,
+                new_users_today: 0,
+                pending_withdrawals_count: 0,
+                pending_withdrawals_total: 0
+            },
+            fetchStats() {
+                this.loading = true;
+                this.error = false;
+                const token = localStorage.getItem('access_token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                fetch('/api/v1/admin/stats', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                })
+                    .then(response => {
+                        if (response.status === 401) {
+                            window.location.href = '/login';
+                            throw new Error('Non autorisé');
+                        }
+                        if (!response.ok) {
+                            throw new Error('Échec de la récupération des statistiques.');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        this.stats = data;
+                    })
+                    .catch(error => {
+                        this.error = true;
+                        this.errorMessage = error.message;
+                        console.error("Error fetching admin stats:", error);
+                    })
+                    .finally(() => {
+                        this.loading = false;
+                    });
+            },
+            // NOUVEAU : Fonction pour récupérer les informations système (dont l'IP)
+            fetchSystemInfo() {
+                 const token = localStorage.getItem('access_token');
+                 if (!token) return;
+
+                 fetch('/api/v1/admin/system-info', {
+                     headers: { 'Authorization': `Bearer ${token}` }
+                 })
+                 .then(res => {
+                    if (!res.ok) throw new Error('Erreur info système');
+                    return res.json();
+                 })
+                 .then(data => {
+                    this.serverIp = data.server_ip;
+                 })
+                 .catch(error => {
+                    this.serverIp = 'Erreur';
+                    console.error("Error fetching system info:", error);
+                 })
+            },
+            formatCurrency(amount) {
+                return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF' }).format(amount);
+            }
+        }
+    }
+</script>
+{% endblock %}

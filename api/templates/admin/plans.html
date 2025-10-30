@@ -1,0 +1,185 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Gestion des Plans{% endblock %}
+
+{% block page_title %}Gestion des Plans{% endblock %}
+
+{% block content %}
+<div x-data="planManagement()" x-init="fetchPlans()">
+    <!-- Plan Form -->
+    <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+        <h2 class="text-2xl font-bold mb-4" x-text="form.id ? 'Modifier le Plan' : 'Créer un Nouveau Plan'"></h2>
+        <form @submit.prevent="savePlan">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700">Nom du Plan</label>
+                    <input type="text" id="name" x-model="form.name" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="amount" class="block text-sm font-medium text-gray-700">Montant (FCFA)</label>
+                    <input type="number" id="amount" x-model.number="form.amount" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="daily_gain" class="block text-sm font-medium text-gray-700">Gain Journalier (FCFA)</label>
+                    <input type="number" id="daily_gain" x-model.number="form.daily_gain" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="duration_days" class="block text-sm font-medium text-gray-700">Durée (Jours)</label>
+                    <input type="number" id="duration_days" x-model.number="form.duration_days" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+            </div>
+            <div class="flex justify-end mt-6">
+                <button type="button" @click="resetForm()" class="px-4 py-2 bg-gray-300 text-gray-800 rounded-md mr-2">Annuler</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md" x-text="form.id ? 'Mettre à jour le Plan' : 'Créer le Plan'"></button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Loading Spinner and Error Message -->
+    <template x-if="loading"><div class="flex justify-center p-8"><i class="fas fa-spinner fa-spin fa-3x"></i></div></template>
+    <template x-if="error"><div class="bg-red-100 text-red-700 p-4 rounded" x-text="errorMessage"></div></template>
+
+    <!-- Plans Table -->
+    <template x-if="!loading && !error">
+        <div class="bg-white shadow-md rounded-lg overflow-x-auto">
+            <table class="min-w-full leading-normal">
+                <thead>
+                    <tr>
+                        <th class="px-5 py-3 border-b-2 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase">Détails du Plan</th>
+                        <th class="px-5 py-3 border-b-2 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase hidden md:table-cell">Gains & Durée</th>
+                        <th class="px-5 py-3 border-b-2 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="plan in plans" :key="plan.id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-5 py-5 border-b bg-white text-sm">
+                                <p class="text-gray-900 whitespace-no-wrap font-bold" x-text="plan.name"></p>
+                                <p class="text-gray-900 whitespace-no-wrap" x-text="`Montant: ${formatCurrency(plan.amount)}`"></p>
+                                <div class="md:hidden mt-2 text-xs">
+                                    <p class="text-gray-600" x-text="`Journalier: ${formatCurrency(plan.daily_gain)}`"></p>
+                                    <p class="text-gray-600" x-text="`Durée: ${plan.duration_days} jours`"></p>
+                                    <p class="text-gray-600" x-text="`Total: ${formatCurrency(plan.total_return)}`"></p>
+                                </div>
+                            </td>
+                            <td class="px-5 py-5 border-b bg-white text-sm hidden md:table-cell">
+                                <p class="text-gray-900 whitespace-no-wrap" x-text="`Journalier: ${formatCurrency(plan.daily_gain)}`"></p>
+                                <p class="text-gray-600 whitespace-no-wrap" x-text="`${plan.duration_days} jours`"></p>
+                                <p class="text-gray-900 whitespace-no-wrap font-semibold" x-text="`Total: ${formatCurrency(plan.total_return)}`"></p>
+                            </td>
+                            <td class="px-5 py-5 border-b bg-white text-sm">
+                                <div class="flex flex-col sm:flex-row items-start">
+                                    <button @click="editPlan(plan)" class="text-sm w-full sm:w-auto mb-2 sm:mb-0 sm:mr-2 bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600">Modifier</button>
+                                    <button @click="deletePlan(plan.id)" class="text-sm w-full sm:w-auto bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">Supprimer</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </template>
+</div>
+
+<script>
+function planManagement() {
+    return {
+        loading: true, error: false, errorMessage: '',
+        plans: [],
+        form: {
+            id: null,
+            name: '',
+            amount: null,
+            daily_gain: null,
+            duration_days: null
+        },
+        fetchPlans() {
+            this.loading = true;
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+            fetch('/api/v1/admin/plans', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+                .then(res => {
+                    if (res.status === 401) {
+                        window.location.href = '/login';
+                        throw new Error('Non autorisé');
+                    }
+                    if (!res.ok) throw new Error('Échec de la récupération des plans.');
+                    return res.json();
+                })
+                .then(data => { this.plans = data; })
+                .catch(err => { this.error = true; this.errorMessage = err.message; })
+                .finally(() => this.loading = false);
+        },
+        savePlan() {
+            const isUpdate = this.form.id;
+            const url = isUpdate ? `/api/v1/admin/plans/${this.form.id}` : '/api/v1/admin/plans';
+            const method = isUpdate ? 'PUT' : 'POST';
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(this.form)
+            })
+            .then(res => {
+                if (res.status === 401) {
+                    window.location.href = '/login';
+                    throw new Error('Non autorisé');
+                }
+                if (!res.ok) throw new Error(`Échec de la ${isUpdate ? 'mise à jour' : 'création'} du plan.`);
+                this.resetForm();
+                this.fetchPlans();
+            })
+            .catch(err => alert(err.message));
+        },
+        editPlan(plan) {
+            this.form = { ...plan };
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        deletePlan(id) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer ce plan ?')) return;
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+            fetch(`/api/v1/admin/plans/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+                .then(res => {
+                    if (res.status === 401) {
+                        window.location.href = '/login';
+                        throw new Error('Non autorisé');
+                    }
+                    if (!res.ok) throw new Error('Échec de la suppression du plan.');
+                    this.fetchPlans();
+                })
+                .catch(err => alert(err.message));
+        },
+        resetForm() {
+            this.form = { id: null, name: '', amount: null, daily_gain: null, duration_days: null };
+        },
+        formatCurrency(amount) {
+            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF' }).format(amount || 0);
+        }
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Connexion - NEBS{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-screen px-4">
+    <div
+        x-data="{
+            formData: {
+                phone_number: '',
+                password: ''
+            },
+            error: '',
+            loading: false,
+            async submitForm() {
+                this.loading = true;
+                this.error = '';
+
+                try {
+                    const response = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(this.formData)
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        this.error = data.msg || 'Numéro de téléphone ou mot de passe invalide.';
+                    } else {
+                        // Store the token and redirect
+                        localStorage.setItem('access_token', data.access_token);
+                        window.location.href = '/dashboard';
+                    }
+                } catch (err) {
+                    this.error = 'Impossible de se connecter au serveur.';
+                } finally {
+                    this.loading = false;
+                }
+            }
+        }"
+        class="w-full max-w-md p-8 space-y-8 cosmic-card"
+    >
+        <div class="text-center">
+             <!-- Logo de l'application -->
+             <div class="mx-auto h-16 w-16 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-3xl mb-4">
+                 🌌
+             </div>
+             <h2 class="mt-6 text-2xl font-bold text-gray-800">
+                 Connectez-vous à votre compte
+             </h2>
+         </div>
+
+         <!-- API Error Message -->
+         <template x-if="error">
+             <div class="p-3 text-sm text-red-700 bg-red-100 rounded-lg" x-text="error"></div>
+         </template>
+
+         <form @submit.prevent="submitForm" class="mt-8 space-y-6">
+             <div class="rounded-md shadow-sm -space-y-px">
+                 <div>
+                     <label for="phone_number" class="sr-only">Numéro de téléphone</label>
+                      <input id="phone_number" x-model="formData.phone_number" type="tel" required class="cosmic-input appearance-none rounded-t-md relative block w-full px-3 py-3 sm:text-sm" placeholder="Numéro de téléphone (Ex: +22890123456)">
+                 </div>
+                  <div>
+                      <label for="password" class="sr-only">Mot de passe</label>
+                      <input id="password" x-model="formData.password" type="password" required class="cosmic-input appearance-none rounded-b-md relative block w-full px-3 py-3 sm:text-sm" placeholder="Mot de passe">
+                  </div>
+             </div>
+
+             <div>
+                  <button type="submit" :disabled="loading" class="cosmic-btn group relative w-full flex justify-center py-3 px-4 text-sm font-medium disabled:opacity-60">
+                     <span x-show="loading" class="animate-spin h-5 w-5 mr-3" style="border-top: 2px solid #fff; border-right: 2px solid #fff; border-bottom: 2px solid #fff; border-left: 2px solid #4299e1; border-radius: 50%;"></span>
+                     <span x-show="!loading">Se connecter</span>
+                 </button>
+             </div>
+        </form>
+
+         <p class="mt-2 text-sm text-center text-gray-600">
+             Vous n'avez pas de compte ?
+             <a href="/register" class="font-medium text-blue-600 hover:text-blue-500">
+                 S'inscrire
+             </a>
+         </p>
+    </div>
+</div>
+{% endblock %}
